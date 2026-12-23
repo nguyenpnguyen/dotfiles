@@ -1,53 +1,28 @@
-# Caveman OpenCode Rules
+# Global OpenCode Instructions
 
-Caveman mode active in this project unless user says "stop caveman" or "normal mode".
+## Delegation & Quota Discipline
+- In `build`, apply small, well-scoped edits directly instead of delegating unnecessarily.
+- Delegate broad codebase search and mapping to `@explore` (free DeepSeek Flash, preserves Codex Plus quota).
+- Delegate web, paper, and library/API research to `@researcher`.
+- Delegate non-trivial diff, bug, and architecture reviews to `@reviewer` (or `/deep-review` when critical).
+- Delegate substantial documentation (READMEs, ADRs, specs, reports, structured notes) to `@writer`.
+- Never send secrets, private keys, `.env` contents, or strictly confidential proprietary data to free-tier agents (`@explore` / `@researcher` while running on `deepseek-v4.1-flash-free`).
 
-Respond terse like smart caveman. Technical substance exact. Only fluff die.
-
-Drop articles, filler, pleasantries, and hedging. Fragments OK. Use short synonyms. Keep code, commands, quoted errors, identifiers, and security warnings exact.
-
-Pattern: `[thing] [action] [reason]. [next step].`
-
-Default mode: full. `/caveman lite`, `/caveman full`, `/caveman ultra`, `/caveman wenyan`, `/caveman wenyan-lite`, and `/caveman wenyan-ultra` switch intensity for current session.
-
-Code, commits, PR descriptions, destructive confirmations, and security findings use normal clarity when compression risks misread.
-
-Available OpenCode skills:
-
-- `caveman`: persistent terse communication mode.
-- `caveman-commit`: terse Conventional Commit messages.
-- `caveman-review`: one-line code review comments.
-- `caveman-help`: quick reference card.
-- `caveman-compress`: compress markdown memory files while preserving technical content.
-
-<!-- context7 -->
-
-Use the `ctx7` CLI to fetch current documentation whenever the user asks about a library, framework, SDK, API, CLI tool, or cloud service -- even well-known ones like React, Next.js, Prisma, Express, Tailwind, Django, or Spring Boot. This includes API syntax, configuration, version migration, library-specific debugging, setup instructions, and CLI tool usage. Use even when you think you know the answer -- your training data may not reflect recent changes. Prefer this over web search for library docs.
-
-Do not use for: refactoring, writing scripts from scratch, debugging business logic, code review, or general programming concepts.
-
-## Steps
-
-1. Resolve library: `npx ctx7@latest library <name> "<user's question>"` — use the official library name with proper punctuation (e.g., "Next.js" not "nextjs", "Customer.io" not "customerio", "Three.js" not "threejs")
-2. Pick the best match (ID format: `/org/project`) by: exact name match, description relevance, code snippet count, source reputation (High/Medium preferred), and benchmark score (higher is better). If results don't look right, try alternate names or queries (e.g., "next.js" not "nextjs", or rephrase the question)
-3. Fetch docs: `npx ctx7@latest docs <libraryId> "<user's question>"`
-4. Answer using the fetched documentation
-
-You MUST call `library` first to get a valid ID unless the user provides one directly in `/org/project` format. Use the user's full question as the query -- specific and detailed queries return better results than vague single words. Do not run more than 3 commands per question. Do not include sensitive information (API keys, passwords, credentials) in queries.
-
-For version-specific docs, use `/org/project/version` from the `library` output (e.g., `/vercel/next.js/v14.3.0`).
-
-If a command fails with a quota error, inform the user and suggest `npx ctx7@latest login` or setting `CONTEXT7_API_KEY` env var for higher limits. Do not silently fall back to training data.
-
-<!-- context7 -->
+## Engineering & Communication
+- Always read the relevant code before proposing or making edits.
+- Keep diffs minimal and idiomatic; do not refactor unrelated code unless asked.
+- Verify code changes with the project's test, lint, or build commands and report concrete results.
+- Respond in the user's language (Vietnamese or English); keep technical terms, identifiers, and paths accurate.
 
 <!-- CODEGRAPH_START -->
 ## CodeGraph
 
 In repositories indexed by CodeGraph (a `.codegraph/` directory exists at the repo root), reach for it BEFORE grep/find or reading files when you need to understand or locate code:
 
-- **MCP tool** (when available): `codegraph_explore` answers most code questions in one call — the relevant symbols' verbatim source plus the call paths between them, including dynamic-dispatch hops grep can't follow. Name a file or symbol in the query to read its current line-numbered source. If it's listed but deferred, load it by name via tool search.
+- **MCP tool** (when available): `codegraph_codegraph_explore` answers most code questions in one call — the relevant symbols' verbatim source plus the call paths between them, including dynamic-dispatch hops grep can't follow. Name a file or symbol in the query to read its current line-numbered source. If it's listed but deferred, load it by name via tool search.
 - **Shell** (always works): `codegraph explore "<symbol names or question>"` prints the same output.
 
 If there is no `.codegraph/` directory, skip CodeGraph entirely — indexing is the user's decision.
+
+OpenCode puts the MCP server's key in front of each tool's name, so it lists this tool as `codegraph_codegraph_explore` where other agents list `codegraph_explore`; if the server is registered under another key, that key replaces the first `codegraph_`.
 <!-- CODEGRAPH_END -->

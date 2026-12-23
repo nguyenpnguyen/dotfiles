@@ -24,4 +24,11 @@ fish/.config/fish/functions/
 fish/.config/fish/*.backup
 
 # Opencode
-opencode/.config/opencode/node_modules
+opencode/.config/opencode/node_modules/
+opencode/.config/opencode/service.json
+opencode/.config/opencode/cli.json
+opencode/.config/opencode/package.json
+opencode/.config/opencode/package-lock.json
+opencode/.config/opencode/bun.lock
+opencode/.config/opencode/plugins/paseo-managed-bridge/
+opencode/.config/opencode/.gitignore
