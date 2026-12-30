@@ -2,11 +2,11 @@
 
 ## Delegation & Quota Discipline
 - In `build`, apply small, well-scoped edits directly instead of delegating unnecessarily.
-- Delegate broad codebase search and mapping to `@explore` (free DeepSeek Flash, preserves Codex Plus quota).
-- Delegate web, paper, and library/API research to `@researcher`.
-- Delegate non-trivial diff, bug, and architecture reviews to `@reviewer` (or `/deep-review` when critical).
-- Delegate substantial documentation (READMEs, ADRs, specs, reports, structured notes) to `@writer`.
-- Never send secrets, private keys, `.env` contents, or strictly confidential proprietary data to free-tier agents (`@explore` / `@researcher` while running on `deepseek-v4.1-flash-free`).
+- For an explicit pstack workflow, follow its delegation rules. Use the defaults below for other work; don't dispatch a second agent for the same scope.
+- Use `@explore` for broad codebase search and mapping, and `@researcher` for web, paper, and library/API research. Both use metered OpenCode Go with free DeepSeek Flash as the first fallback.
+- Use `@reviewer` for a single non-trivial diff, bug, or architecture review (or `/deep-review` when critical).
+- Use `@writer` for substantial standalone documentation (READMEs, ADRs, specs, reports, structured notes).
+- Never send secrets, private keys, `.env` contents, or strictly confidential proprietary data to `@explore` or `@researcher`, regardless of which primary or fallback model handles the request.
 
 ## Engineering & Communication
 - Always read the relevant code before proposing or making edits.

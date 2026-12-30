@@ -5,6 +5,58 @@
   // Phase 3 (Gemini AI Pro): swap roles to google/gemini-4-neon, google/gemini-4-carbon, google/gemini-4-hydrogen.
   "model": "openai/gpt-6.2-sol#medium",
   "default_agent": "build",
+  "plugins": [
+    {
+      "package": "opencode-runtime-fallback@0.3.1",
+      "options": {
+        "retryable_error_patterns": [
+          "API key has expired"
+        ],
+        "agents": {
+          "general": {
+            "fallback_models": [
+              "deepseek/deepseek-flash",
+              "openai/gpt-6-luna",
+              "opencode/deepseek-v4.1-flash-free"
+            ]
+          },
+          "explore": {
+            "fallback_models": [
+              "opencode/deepseek-v4.1-flash-free",
+              "deepseek/deepseek-flash",
+              "openai/gpt-6-luna"
+            ]
+          },
+          "researcher": {
+            "fallback_models": [
+              "opencode/deepseek-v4.1-flash-free",
+              "deepseek/deepseek-flash",
+              "openai/gpt-6-luna"
+            ]
+          },
+          "poteto-agent": {
+            "fallback_models": [
+              "deepseek/deepseek-flash",
+              "openai/gpt-6-luna",
+              "opencode/deepseek-v4.1-flash-free"
+            ]
+          },
+          "pstack-swarm-worker": {
+            "fallback_models": [
+              "deepseek/deepseek-flash",
+              "openai/gpt-6-luna",
+              "opencode/deepseek-v4.1-flash-free"
+            ]
+          },
+          "compaction": {
+            "fallback_models": [
+              "opencode/deepseek-v4.1-flash-free"
+            ]
+          }
+        }
+      }
+    }
+  ],
 
   // Native v2 auto-compaction (replaces legacy v1 compaction plugins)
   "compaction": {
@@ -16,6 +68,9 @@
 
   // Built-in & hidden system agents (custom agents live in ~/.config/opencode/agents/*.md)
   "agents": {
+    "poteto-agent": {
+      "model": "opencode-go/deepseek-v4.1-flash"
+    },
     "build": {
       "model": "openai/gpt-6.2-sol#medium"
       // Phase 3 optional: "google/gemini-4-neon#high"
@@ -26,11 +81,10 @@
       // Phase 3: "google/gemini-4-carbon#high"
     },
     "explore": {
-      "model": "opencode/deepseek-v4.1-flash-free"
-      // Phase 3: "google/gemini-4-hydrogen"
+      "model": "opencode-go/deepseek-v4.1-flash"
     },
     "general": {
-      "model": "openai/gpt-6.2-sol#medium"
+      "model": "opencode-go/deepseek-v4.1-flash"
     },
     "title": {
       "model": "opencode/deepseek-v4.1-flash-free"
@@ -41,9 +95,7 @@
       // Phase 3: "google/gemini-4-hydrogen"
     },
     "compaction": {
-      // 1.05M context & ultra-low token cost — avoids 200K context limit of free DeepSeek
-      "model": "openai/gpt-6-luna"
-      // Phase 3: "google/gemini-4-hydrogen"
+      "model": "opencode-go/gpt-6-luna"
     }
   },
 
@@ -69,7 +121,7 @@
       "codegraph": {
         "type": "local",
         "command": [
-          "codegraph",
+          "/Users/nguyennp/.nvm/versions/node/v24.19.0/lib/node_modules/@colbymchenry/codegraph/node_modules/@colbymchenry/codegraph-darwin-arm64/bin/codegraph",
           "serve",
           "--mcp"
         ],
@@ -83,6 +135,54 @@
       "exa": {
         "type": "remote",
         "url": "https://mcp.exa.ai/mcp"
+      },
+      "google_drive": {
+        "type": "remote",
+        "url": "https://drivemcp.googleapis.com/mcp/v1",
+        "oauth": {
+          "client_id": "{file:~/.local/share/opencode/google-workspace-client-id}",
+          "client_secret": "{file:~/.local/share/opencode/google-workspace-client-secret}",
+          "scope": "https://www.googleapis.com/auth/drive.readonly",
+          "redirect_uri": "http://127.0.0.1:19876/callback",
+          "auth_server_metadata_url": "https://accounts.google.com/.well-known/openid-configuration"
+        }
+      },
+      "google_docs": {
+        "type": "remote",
+        "url": "https://docsmcp.googleapis.com/mcp/v1",
+        "oauth": {
+          "client_id": "{file:~/.local/share/opencode/google-workspace-client-id}",
+          "client_secret": "{file:~/.local/share/opencode/google-workspace-client-secret}",
+          "scope": "https://www.googleapis.com/auth/drive.readonly https://www.googleapis.com/auth/drive.file",
+          "redirect_uri": "http://127.0.0.1:19876/callback",
+          "auth_server_metadata_url": "https://accounts.google.com/.well-known/openid-configuration"
+        }
+      },
+      "google_sheets": {
+        "type": "remote",
+        "url": "https://sheetsmcp.googleapis.com/mcp/v1",
+        "oauth": {
+          "client_id": "{file:~/.local/share/opencode/google-workspace-client-id}",
+          "client_secret": "{file:~/.local/share/opencode/google-workspace-client-secret}",
+          "scope": "https://www.googleapis.com/auth/drive.readonly https://www.googleapis.com/auth/drive.file",
+          "redirect_uri": "http://127.0.0.1:19876/callback",
+          "auth_server_metadata_url": "https://accounts.google.com/.well-known/openid-configuration"
+        }
+      },
+      "google_slides": {
+        "type": "remote",
+        "url": "https://slidesmcp.googleapis.com/mcp/v1",
+        "oauth": {
+          "client_id": "{file:~/.local/share/opencode/google-workspace-client-id}",
+          "client_secret": "{file:~/.local/share/opencode/google-workspace-client-secret}",
+          "scope": "https://www.googleapis.com/auth/drive.readonly https://www.googleapis.com/auth/drive.file",
+          "redirect_uri": "http://127.0.0.1:19876/callback",
+          "auth_server_metadata_url": "https://accounts.google.com/.well-known/openid-configuration"
+        }
+      },
+      "atlassian": {
+        "type": "remote",
+        "url": "https://mcp.atlassian.com/v2/mcp"
       }
     }
   }
