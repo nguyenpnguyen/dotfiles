@@ -15,7 +15,6 @@
         "agents": {
           "general": {
             "fallback_models": [
-              "deepseek/deepseek-flash",
               "openai/gpt-6-luna",
               "opencode/deepseek-v4.1-flash-free"
             ]
@@ -23,27 +22,23 @@
           "explore": {
             "fallback_models": [
               "opencode/deepseek-v4.1-flash-free",
-              "deepseek/deepseek-flash",
               "openai/gpt-6-luna"
             ]
           },
           "researcher": {
             "fallback_models": [
               "opencode/deepseek-v4.1-flash-free",
-              "deepseek/deepseek-flash",
               "openai/gpt-6-luna"
             ]
           },
           "poteto-agent": {
             "fallback_models": [
-              "deepseek/deepseek-flash",
               "openai/gpt-6-luna",
               "opencode/deepseek-v4.1-flash-free"
             ]
           },
           "pstack-swarm-worker": {
             "fallback_models": [
-              "deepseek/deepseek-flash",
               "openai/gpt-6-luna",
               "opencode/deepseek-v4.1-flash-free"
             ]

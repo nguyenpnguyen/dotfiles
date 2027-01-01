@@ -6,6 +6,7 @@
 - Use `@explore` for broad codebase search and mapping, and `@researcher` for web, paper, and library/API research. Both use metered OpenCode Go with free DeepSeek Flash as the first fallback.
 - Use `@reviewer` for a single non-trivial diff, bug, or architecture review (or `/deep-review` when critical).
 - Use `@writer` for substantial standalone documentation (READMEs, ADRs, specs, reports, structured notes).
+- Use `writer-public` only when the user invokes `/doc-public`, and send it only the public or synthetic material provided for that command.
 - Never send secrets, private keys, `.env` contents, or strictly confidential proprietary data to `@explore` or `@researcher`, regardless of which primary or fallback model handles the request.
 
 ## Engineering & Communication
