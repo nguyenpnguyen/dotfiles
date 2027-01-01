@@ -88,7 +88,7 @@ alias vim="nvim"
 
 
 . "$HOME/.local/bin/env"
-. "/home/nguyennp/.deno/env"
+# . "/home/nguyennp/.deno/env"
 
 export PATH=$PATH
 
@@ -98,3 +98,7 @@ export PATH="$PATH:/Users/nguyennp/.lmstudio/bin"
 
 
 export PATH="$HOME/.elan/bin:$PATH"
+
+
+# Added by Antigravity CLI installer
+export PATH="/Users/nguyennp/.local/bin:$PATH"

@@ -1,8 +1,8 @@
 [user]
 	name = Nguyen Phuc Nguyen 
-	email = n.phucnguyen@outlook.com
+	email = nguyen.pn@proton.me
 	username = nguyenpnguyen
-	signingkey = 103E47F4D29250F1
+	signingkey = /Users/nguyennp/.ssh/id_ed25519_github.pub
 [core]
 	editor = nvim
 	autocrlf = input
@@ -15,3 +15,5 @@
 	gpgSign = true
 [credential]
 	helper = store
+[gpg]
+	format = ssh
