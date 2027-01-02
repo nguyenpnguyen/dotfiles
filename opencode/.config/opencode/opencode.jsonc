@@ -19,6 +19,17 @@
               "opencode/deepseek-v4.1-flash-free"
             ]
           },
+          "implementer": {
+            "fallback_models": [
+              "opencode-go/gpt-6-luna",
+              "opencode/deepseek-v4.1-flash-free"
+            ]
+          },
+          "batch-editor": {
+            "fallback_models": [
+              "opencode/deepseek-v4.1-flash-free"
+            ]
+          },
           "explore": {
             "fallback_models": [
               "opencode/deepseek-v4.1-flash-free",
@@ -76,10 +87,10 @@
       // Phase 3: "google/gemini-4-carbon#high"
     },
     "explore": {
-      "model": "opencode-go/deepseek-v4.1-flash"
+      "model": "opencode-go/deepseek-v4.1-flash#high"
     },
     "general": {
-      "model": "opencode-go/deepseek-v4.1-flash"
+      "model": "opencode-go/deepseek-v4.1-flash#max"
     },
     "title": {
       "model": "opencode/deepseek-v4.1-flash-free"

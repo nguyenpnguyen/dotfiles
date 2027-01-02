@@ -1,0 +1,509 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>OpenCode pstack Subsystem · Architecture</title>
+  <link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Geist:wght@400;500;600&family=Geist+Mono:wght@400;500;600&family=Noto+Serif:ital@0;1&family=Noto+Sans+KR:wght@400;500;600&family=Noto+Serif+KR:wght@400&family=Noto+Sans+TC:wght@400;500;600&family=Noto+Serif+TC:wght@400&display=swap" rel="stylesheet">
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    /* ── Blueprint Preset Tokens ────────────────────────────────── */
+    :root {
+      --color-paper:       #f4f7fb;
+      --color-paper-2:     #e8eef5;
+      --color-ink:         #1a2744;
+      --color-muted:       #3d4f72;
+      --color-soft:        #4a6285;
+      --color-rule:        rgba(26,39,68,0.12);
+      --color-rule-solid:  #b7c3d4;
+      --color-accent:      #1b4f9c;
+      --color-accent-tint: rgba(27,79,156,0.08);
+      --color-link:        #1b4f9c;
+      --font-sans:         'Geist', system-ui, sans-serif;
+      --font-mono:         'Geist Mono', ui-monospace, Menlo, monospace;
+    }
+
+    body {
+      font-family: var(--font-sans);
+      background: var(--color-paper);
+      color: var(--color-ink);
+      min-height: 100vh;
+      padding: 3rem 2rem;
+    }
+
+    .container { max-width: 1280px; margin: 0 auto; }
+
+    /* ── Header ─────────────────────────────────────────────────── */
+    .header { margin-bottom: 2rem; }
+
+    .header-eyebrow {
+      font-family: var(--font-mono);
+      font-size: 0.66rem;
+      font-weight: 500;
+      letter-spacing: 0.18em;
+      text-transform: uppercase;
+      color: var(--color-muted);
+      margin-bottom: 0.625rem;
+    }
+
+    h1 {
+      font-family: var(--font-sans);
+      font-size: clamp(1.6rem, 2.6vw + 0.75rem, 2.25rem);
+      font-weight: 400;
+      letter-spacing: -0.02em;
+      line-height: 1.15;
+      color: var(--color-ink);
+      margin-bottom: 0.5rem;
+    }
+
+    .subtitle {
+      font-family: var(--font-sans);
+      font-size: 0.95rem;
+      line-height: 1.55;
+      color: var(--color-muted);
+      max-width: 74ch;
+    }
+
+    /* ── Diagram Container (clean, borderless on paper) ─────────── */
+    .diagram-container {
+      width: 100%;
+      overflow-x: auto;
+      background: transparent;
+      border: none;
+      padding: 0;
+    }
+
+    svg { width: 100%; min-width: 1280px; display: block; }
+
+    @media print {
+      .diagram-container { overflow-x: visible; }
+      svg { min-width: 0; }
+    }
+
+    /* ── Summary Cards (varied column widths, no box-shadow) ────── */
+    .cards {
+      display: grid;
+      grid-template-columns: 1.15fr 1fr 0.9fr;
+      gap: 1rem;
+      margin-top: 1.75rem;
+    }
+
+    @media (max-width: 900px) {
+      .cards { grid-template-columns: 1fr; }
+    }
+
+    .card {
+      background: #ffffff;
+      border-radius: 6px;
+      border: 1px solid var(--color-rule);
+      padding: 1.25rem;
+    }
+
+    .card-eyebrow {
+      font-family: var(--font-mono);
+      font-size: 0.64rem;
+      font-weight: 500;
+      letter-spacing: 0.16em;
+      text-transform: uppercase;
+      color: var(--color-soft);
+      margin-bottom: 0.45rem;
+    }
+
+    .card-header {
+      display: flex;
+      align-items: center;
+      gap: 0.55rem;
+      margin-bottom: 0.8rem;
+      padding-bottom: 0.75rem;
+      border-bottom: 1px solid rgba(26,39,68,0.08);
+    }
+
+    .card-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      flex-shrink: 0;
+    }
+    .card-dot.accent { background: var(--color-accent); }
+    .card-dot.ink    { background: var(--color-ink); }
+    .card-dot.muted  { background: var(--color-muted); }
+
+    .card h3 {
+      font-family: var(--font-sans);
+      font-size: 0.875rem;
+      font-weight: 600;
+      color: var(--color-ink);
+      letter-spacing: -0.005em;
+    }
+
+    .card ul {
+      list-style: none;
+      color: var(--color-muted);
+      font-size: 0.8125rem;
+      line-height: 1.55;
+    }
+
+    .card li {
+      margin-bottom: 0.35rem;
+      padding-left: 0.875rem;
+      position: relative;
+    }
+
+    .card li::before {
+      content: '—';
+      position: absolute;
+      left: 0;
+      color: rgba(26,39,68,0.28);
+      font-size: 0.75rem;
+    }
+
+    .card code {
+      font-family: var(--font-mono);
+      font-size: 0.76rem;
+      color: var(--color-ink);
+    }
+
+    /* ── Footer ─────────────────────────────────────────────────── */
+    .footer {
+      margin-top: 2rem;
+      padding-top: 1.25rem;
+      border-top: 1px solid rgba(26,39,68,0.10);
+      font-family: var(--font-mono);
+      font-size: 0.72rem;
+      letter-spacing: 0.06em;
+      color: var(--color-soft);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 0.5rem;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+
+    <div class="header">
+      <p class="header-eyebrow">Architecture · OpenCode pstack (2 / 2)</p>
+      <h1>Hệ con pstack / poteto-mode &amp; Model Injection</h1>
+      <p class="subtitle">Cách phiên cha spawn 1 cấp xuống 21 delegate agent của <code>pstack</code>, đồng thời plugin <code>plugins/pstack.ts</code> đọc <code>pstack-models.md</code> để gán model động theo vai trò và kết nối chuỗi fallback.</p>
+    </div>
+
+    <div class="diagram-container">
+      <svg viewBox="0 0 1280 720" xmlns="http://www.w3.org/2000/svg" role="img" aria-labelledby="opencode-pstack-agents-title opencode-pstack-agents-desc">
+        <title id="opencode-pstack-agents-title">OpenCode pstack Subsystem and Dynamic Model Injection</title>
+        <desc id="opencode-pstack-agents-desc">Architecture diagram showing slash commands entering a parent session that spawns pstack panel, role, swarm, poteto, and audit delegates while plugins/pstack.ts injects model assignments from pstack-models.md and opencode-runtime-fallback handles retries.</desc>
+        <defs>
+          <marker id="arrow" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto">
+            <polygon points="0 0, 8 3, 0 6" fill="#3d4f72"/>
+          </marker>
+          <marker id="arrow-accent" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto">
+            <polygon points="0 0, 8 3, 0 6" fill="#1b4f9c"/>
+          </marker>
+          <marker id="arrow-link" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto">
+            <polygon points="0 0, 8 3, 0 6" fill="#1b4f9c"/>
+          </marker>
+        </defs>
+
+        <!-- Clean blueprint paper background -->
+        <rect width="100%" height="100%" fill="#f4f7fb"/>
+
+        <!-- ===============================================================
+             ZONES (drawn first, behind arrows and nodes)
+             =============================================================== -->
+
+        <!-- Zone 1: Session Entry -->
+        <rect x="40" y="100" width="264" height="320" rx="8"
+              fill="rgba(26,39,68,0.02)" stroke="rgba(26,39,68,0.10)" stroke-width="0.8"/>
+        <rect x="120" y="104" width="104" height="12" rx="2" fill="#f4f7fb"/>
+        <text x="172" y="113" fill="#4a6285" font-size="7" font-family="'Geist Mono', ui-monospace, monospace"
+              text-anchor="middle" letter-spacing="0.14em">SESSION ENTRY</text>
+
+        <!-- Zone 2: pstack Delegates (21 agents grouped into 5 slots) -->
+        <rect x="444" y="72" width="344" height="528" rx="8"
+              fill="rgba(26,39,68,0.02)" stroke="rgba(26,39,68,0.10)" stroke-width="0.8"/>
+        <rect x="556" y="76" width="120" height="12" rx="2" fill="#f4f7fb"/>
+        <text x="616" y="85" fill="#4a6285" font-size="7" font-family="'Geist Mono', ui-monospace, monospace"
+              text-anchor="middle" letter-spacing="0.14em">PSTACK DELEGATES</text>
+
+        <!-- Zone 3: Model Routing & Fallback -->
+        <rect x="928" y="112" width="312" height="408" rx="8"
+              fill="rgba(26,39,68,0.02)" stroke="rgba(26,39,68,0.10)" stroke-width="0.8"/>
+        <rect x="1020" y="116" width="128" height="12" rx="2" fill="#f4f7fb"/>
+        <text x="1084" y="125" fill="#4a6285" font-size="7" font-family="'Geist Mono', ui-monospace, monospace"
+              text-anchor="middle" letter-spacing="0.14em">ROUTING &amp; FALLBACK</text>
+
+        <!-- ===============================================================
+             ARROWS (11 total, zero crossings, orthogonal r=8)
+             =============================================================== -->
+
+        <!-- 1. Slash Commands (172,212) -> Parent Session (172,284) -->
+        <line x1="172" y1="212" x2="172" y2="284"
+              stroke="#1b4f9c" stroke-width="1.4" marker-end="url(#arrow-accent)"/>
+
+        <!-- 2. Parent Session (292,304) -> pstack-panel-1..4 (456,144) -->
+        <path d="M 292,304 H 312 Q 320,304 320,296 V 152 Q 320,144 328,144 H 456"
+              fill="none" stroke="#3d4f72" stroke-width="1.2" marker-end="url(#arrow)"/>
+
+        <!-- 3. Parent Session (292,324) -> pstack-* Role Delegates (456,244) -->
+        <path d="M 292,324 H 336 Q 344,324 344,316 V 252 Q 344,244 352,244 H 456"
+              fill="none" stroke="#1b4f9c" stroke-width="1.4" marker-end="url(#arrow-accent)"/>
+
+        <!-- 4. Parent Session (292,344) -> pstack-swarm-worker (456,344) -->
+        <line x1="292" y1="344" x2="456" y2="344"
+              stroke="#3d4f72" stroke-width="1.2" marker-end="url(#arrow)"/>
+
+        <!-- 5. Parent Session (292,364) -> poteto-agent (456,444) -->
+        <path d="M 292,364 H 336 Q 344,364 344,372 V 436 Q 344,444 352,444 H 456"
+              fill="none" stroke="#3d4f72" stroke-width="1.2" marker-end="url(#arrow)"/>
+
+        <!-- 6. Parent Session (292,384) -> Audit Subagents (456,544) -->
+        <path d="M 292,384 H 312 Q 320,384 320,392 V 536 Q 320,544 328,544 H 456"
+              fill="none" stroke="#3d4f72" stroke-width="1.2" marker-end="url(#arrow)"/>
+
+        <!-- 7. plugins/pstack.ts (940,176) -> pstack-panel-1..4 (776,144) [injects panel models] -->
+        <path d="M 940,176 H 896 Q 888,176 888,168 V 152 Q 888,144 880,144 H 776"
+              fill="none" stroke="#1b4f9c" stroke-width="1.4" marker-end="url(#arrow-accent)"/>
+
+        <!-- 8. plugins/pstack.ts (940,208) -> pstack-* Role Delegates (776,244) [inherit-parent] -->
+        <path d="M 940,208 H 896 Q 888,208 888,216 V 236 Q 888,244 880,244 H 776"
+              fill="none" stroke="#1b4f9c" stroke-width="1" stroke-dasharray="4,3" marker-end="url(#arrow-link)"/>
+
+        <!-- 9. plugins/pstack.ts (940,240) -> pstack-swarm-worker (776,328) [sets deepseek flash] -->
+        <path d="M 940,240 H 916 Q 908,240 908,248 V 320 Q 908,328 900,328 H 776"
+              fill="none" stroke="#1b4f9c" stroke-width="1.4" marker-end="url(#arrow-accent)"/>
+
+        <!-- 10. pstack-swarm-worker (776,360) -> Runtime Fallback (940,412) [dashed fallback] -->
+        <path d="M 776,360 H 880 Q 888,360 888,368 V 404 Q 888,412 896,412 H 940"
+              fill="none" stroke="#3d4f72" stroke-width="1" stroke-dasharray="4,3" marker-end="url(#arrow)"/>
+
+        <!-- 11. poteto-agent (776,444) -> Runtime Fallback (940,444) [dashed fallback] -->
+        <line x1="776" y1="444" x2="940" y2="444"
+              stroke="#3d4f72" stroke-width="1" stroke-dasharray="4,3" marker-end="url(#arrow)"/>
+
+        <!-- ===============================================================
+             ARROW LABELS (opaque paper mask, 8px gap from stroke)
+             =============================================================== -->
+
+        <!-- 1. LOAD SKILL (beside vertical x=172, 8px right) -->
+        <rect x="180" y="244" width="68" height="12" rx="2" fill="#f4f7fb"/>
+        <text x="214" y="253" fill="#1b4f9c" font-size="8" font-family="'Geist Mono', ui-monospace, monospace"
+              text-anchor="middle" letter-spacing="0.06em">LOAD SKILL</text>
+
+        <!-- 2. PANEL X4 (above y=144) -->
+        <rect x="364" y="124" width="64" height="12" rx="2" fill="#f4f7fb"/>
+        <text x="396" y="133" fill="#4a6285" font-size="8" font-family="'Geist Mono', ui-monospace, monospace"
+              text-anchor="middle" letter-spacing="0.06em">PANEL X4</text>
+
+        <!-- 3. ROLE SPAWN (above y=244) -->
+        <rect x="364" y="224" width="68" height="12" rx="2" fill="#f4f7fb"/>
+        <text x="398" y="233" fill="#1b4f9c" font-size="8" font-family="'Geist Mono', ui-monospace, monospace"
+              text-anchor="middle" letter-spacing="0.06em">ROLE SPAWN</text>
+
+        <!-- 4. SWARM XN (above y=344) -->
+        <rect x="364" y="324" width="64" height="12" rx="2" fill="#f4f7fb"/>
+        <text x="396" y="333" fill="#4a6285" font-size="8" font-family="'Geist Mono', ui-monospace, monospace"
+              text-anchor="middle" letter-spacing="0.06em">SWARM XN</text>
+
+        <!-- 5. DELEGATE (above y=444) -->
+        <rect x="368" y="424" width="60" height="12" rx="2" fill="#f4f7fb"/>
+        <text x="398" y="433" fill="#4a6285" font-size="8" font-family="'Geist Mono', ui-monospace, monospace"
+              text-anchor="middle" letter-spacing="0.06em">DELEGATE</text>
+
+        <!-- 6. AUDIT (above y=544) -->
+        <rect x="372" y="524" width="48" height="12" rx="2" fill="#f4f7fb"/>
+        <text x="396" y="533" fill="#4a6285" font-size="8" font-family="'Geist Mono', ui-monospace, monospace"
+              text-anchor="middle" letter-spacing="0.06em">AUDIT</text>
+
+        <!-- 7. SLOT 1-2 (above y=144) -->
+        <rect x="800" y="124" width="60" height="12" rx="2" fill="#f4f7fb"/>
+        <text x="830" y="133" fill="#1b4f9c" font-size="8" font-family="'Geist Mono', ui-monospace, monospace"
+              text-anchor="middle" letter-spacing="0.06em">SLOT 1-2</text>
+
+        <!-- 8. INHERIT (above y=244) -->
+        <rect x="804" y="224" width="56" height="12" rx="2" fill="#f4f7fb"/>
+        <text x="832" y="233" fill="#1b4f9c" font-size="8" font-family="'Geist Mono', ui-monospace, monospace"
+              text-anchor="middle" letter-spacing="0.06em">INHERIT</text>
+
+        <!-- 9. SET FLASH (above y=328) -->
+        <rect x="800" y="308" width="64" height="12" rx="2" fill="#f4f7fb"/>
+        <text x="832" y="317" fill="#1b4f9c" font-size="8" font-family="'Geist Mono', ui-monospace, monospace"
+              text-anchor="middle" letter-spacing="0.06em">SET FLASH</text>
+
+        <!-- 10. ON ERROR (below y=360) -->
+        <rect x="800" y="368" width="60" height="12" rx="2" fill="#f4f7fb"/>
+        <text x="830" y="377" fill="#4a6285" font-size="8" font-family="'Geist Mono', ui-monospace, monospace"
+              text-anchor="middle" letter-spacing="0.06em">ON ERROR</text>
+
+        <!-- 11. FALLBACK (below y=444) -->
+        <rect x="804" y="452" width="60" height="12" rx="2" fill="#f4f7fb"/>
+        <text x="834" y="461" fill="#4a6285" font-size="8" font-family="'Geist Mono', ui-monospace, monospace"
+              text-anchor="middle" letter-spacing="0.06em">FALLBACK</text>
+
+        <!-- ===============================================================
+             NODES (9 total, opaque paper mask first, then styled box)
+             =============================================================== -->
+
+        <!-- Node 1: Slash Commands -->
+        <rect x="52" y="132" width="240" height="80" rx="6" fill="#f4f7fb"/>
+        <rect x="52" y="132" width="240" height="80" rx="6" fill="rgba(61,79,114,0.10)" stroke="#4a6285" stroke-width="1"/>
+        <rect x="60" y="140" width="32" height="12" rx="2" fill="transparent" stroke="rgba(74,98,133,0.45)" stroke-width="0.8"/>
+        <text x="76" y="149" fill="#4a6285" font-size="7" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.08em">CMD</text>
+        <text x="172" y="168" fill="#1a2744" font-size="12" font-weight="600" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">pstack Commands</text>
+        <text x="172" y="186" fill="#3d4f72" font-size="9" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">/poteto-mode · /swarm · /interrogate</text>
+        <text x="172" y="200" fill="#4a6285" font-size="9" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">/setup-pstack · /poteto-help</text>
+
+        <!-- Node 2: Parent Session (Focal #1) -->
+        <rect x="52" y="284" width="240" height="120" rx="6" fill="#f4f7fb"/>
+        <rect x="52" y="284" width="240" height="120" rx="6" fill="rgba(27,79,156,0.08)" stroke="#1b4f9c" stroke-width="1.2"/>
+        <rect x="60" y="292" width="44" height="12" rx="2" fill="transparent" stroke="rgba(27,79,156,0.45)" stroke-width="0.8"/>
+        <text x="82" y="301" fill="#1b4f9c" font-size="7" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.08em">RUNNER</text>
+        <text x="284" y="396" fill="rgba(27,79,156,0.08)" font-size="32" font-weight="600" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="end">01</text>
+        <text x="172" y="336" fill="#1a2744" font-size="12" font-weight="600" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">Parent Session</text>
+        <text x="172" y="356" fill="#1b4f9c" font-size="9" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">build / plan session model</text>
+        <text x="172" y="372" fill="#3d4f72" font-size="9" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">owns todo · 1-level subagent spawn</text>
+
+        <!-- Node 3: pstack-panel-1..4 -->
+        <rect x="456" y="104" width="320" height="80" rx="6" fill="#f4f7fb"/>
+        <rect x="456" y="104" width="320" height="80" rx="6" fill="#ffffff" stroke="#1a2744" stroke-width="1"/>
+        <rect x="464" y="112" width="48" height="12" rx="2" fill="transparent" stroke="rgba(26,39,68,0.35)" stroke-width="0.8"/>
+        <text x="488" y="121" fill="#1a2744" font-size="7" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.08em">PANEL X4</text>
+        <text x="616" y="136" fill="#1a2744" font-size="12" font-weight="600" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">pstack-panel-1..4</text>
+        <text x="616" y="154" fill="#1b4f9c" font-size="9" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">#1: gpt-6.2-sol · #2: deepseek-v4.1-flash</text>
+        <text x="616" y="170" fill="#3d4f72" font-size="9" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">read-only · arena · architect · interrogate</text>
+
+        <!-- Node 4: pstack-* Role Delegates (x12) -->
+        <rect x="456" y="204" width="320" height="80" rx="6" fill="#f4f7fb"/>
+        <rect x="456" y="204" width="320" height="80" rx="6" fill="#ffffff" stroke="#1a2744" stroke-width="1"/>
+        <rect x="464" y="212" width="56" height="12" rx="2" fill="transparent" stroke="rgba(26,39,68,0.35)" stroke-width="0.8"/>
+        <text x="492" y="221" fill="#1a2744" font-size="7" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.08em">ROLES X12</text>
+        <text x="616" y="236" fill="#1a2744" font-size="12" font-weight="600" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">pstack-* Role Delegates</text>
+        <text x="616" y="254" fill="#1b4f9c" font-size="9" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">model: inherit-parent (session model)</text>
+        <text x="616" y="270" fill="#3d4f72" font-size="9" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">feature · bug-fix · perf · why · how · reflect</text>
+
+        <!-- Node 5: pstack-swarm-worker -->
+        <rect x="456" y="304" width="320" height="80" rx="6" fill="#f4f7fb"/>
+        <rect x="456" y="304" width="320" height="80" rx="6" fill="#ffffff" stroke="#1a2744" stroke-width="1"/>
+        <rect x="464" y="312" width="36" height="12" rx="2" fill="transparent" stroke="rgba(26,39,68,0.35)" stroke-width="0.8"/>
+        <text x="482" y="321" fill="#1a2744" font-size="7" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.08em">SWARM</text>
+        <text x="616" y="336" fill="#1a2744" font-size="12" font-weight="600" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">pstack-swarm-worker</text>
+        <text x="616" y="354" fill="#1b4f9c" font-size="9" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">opencode-go/deepseek-v4.1-flash</text>
+        <text x="616" y="370" fill="#3d4f72" font-size="9" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">/swarm parallel fan-out workers</text>
+
+        <!-- Node 6: poteto-agent -->
+        <rect x="456" y="404" width="320" height="80" rx="6" fill="#f4f7fb"/>
+        <rect x="456" y="404" width="320" height="80" rx="6" fill="#ffffff" stroke="#1a2744" stroke-width="1"/>
+        <rect x="464" y="412" width="44" height="12" rx="2" fill="transparent" stroke="rgba(26,39,68,0.35)" stroke-width="0.8"/>
+        <text x="486" y="421" fill="#1a2744" font-size="7" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.08em">HELPER</text>
+        <text x="616" y="436" fill="#1a2744" font-size="12" font-weight="600" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">poteto-agent</text>
+        <text x="616" y="454" fill="#1b4f9c" font-size="9" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">opencode-go/deepseek-v4.1-flash</text>
+        <text x="616" y="470" fill="#3d4f72" font-size="9" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">set in opencode.jsonc · poteto delegate</text>
+
+        <!-- Node 7: Specialized Auditors (x3) -->
+        <rect x="456" y="504" width="320" height="80" rx="6" fill="#f4f7fb"/>
+        <rect x="456" y="504" width="320" height="80" rx="6" fill="#ffffff" stroke="#1a2744" stroke-width="1"/>
+        <rect x="464" y="512" width="52" height="12" rx="2" fill="transparent" stroke="rgba(26,39,68,0.35)" stroke-width="0.8"/>
+        <text x="490" y="521" fill="#1a2744" font-size="7" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.08em">AUDIT X3</text>
+        <text x="616" y="536" fill="#1a2744" font-size="12" font-weight="600" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">Specialized Audit Subagents</text>
+        <text x="616" y="554" fill="#1b4f9c" font-size="9" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">model: inherit-parent (read-only)</text>
+        <text x="616" y="570" fill="#3d4f72" font-size="9" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">comment-sicko · thermo-nuclear-*</text>
+
+        <!-- Node 8: plugins/pstack.ts (Focal #2) -->
+        <rect x="940" y="144" width="288" height="128" rx="6" fill="#f4f7fb"/>
+        <rect x="940" y="144" width="288" height="128" rx="6" fill="rgba(27,79,156,0.08)" stroke="#1b4f9c" stroke-width="1.2"/>
+        <rect x="948" y="152" width="40" height="12" rx="2" fill="transparent" stroke="rgba(27,79,156,0.45)" stroke-width="0.8"/>
+        <text x="968" y="161" fill="#1b4f9c" font-size="7" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.08em">PLUGIN</text>
+        <text x="1220" y="264" fill="rgba(27,79,156,0.08)" font-size="32" font-weight="600" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="end">02</text>
+        <text x="1084" y="196" fill="#1a2744" font-size="12" font-weight="600" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">plugins/pstack.ts</text>
+        <text x="1084" y="216" fill="#1b4f9c" font-size="9" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">reads pstack-models.md</text>
+        <text x="1084" y="232" fill="#3d4f72" font-size="9" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">ctx.agent.transform() · hot-reload</text>
+        <text x="1084" y="248" fill="#4a6285" font-size="9" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">effort: session · hook: off</text>
+
+        <!-- Node 9: Runtime Fallback Plugin -->
+        <rect x="940" y="384" width="288" height="120" rx="6" fill="#f4f7fb"/>
+        <rect x="940" y="384" width="288" height="120" rx="6" fill="rgba(26,39,68,0.05)" stroke="#3d4f72" stroke-width="1"/>
+        <rect x="948" y="392" width="48" height="12" rx="2" fill="transparent" stroke="rgba(61,79,114,0.45)" stroke-width="0.8"/>
+        <text x="972" y="401" fill="#3d4f72" font-size="7" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.08em">FALLBACK</text>
+        <text x="1084" y="432" fill="#1a2744" font-size="12" font-weight="600" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">opencode-runtime-fallback</text>
+        <text x="1084" y="452" fill="#1b4f9c" font-size="9" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">1st: openai/gpt-6-luna</text>
+        <text x="1084" y="468" fill="#3d4f72" font-size="9" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">2nd: opencode/deepseek-v4.1-flash-free</text>
+
+        <!-- ===============================================================
+             LEGEND STRIP (bottom, strictly matching used primitives)
+             =============================================================== -->
+        <line x1="40" y1="632" x2="1240" y2="632" stroke="rgba(26,39,68,0.12)" stroke-width="0.8"/>
+        <text x="40" y="648" fill="#3d4f72" font-size="8" font-family="'Geist Mono', ui-monospace, monospace" letter-spacing="0.16em">LEGEND</text>
+
+        <rect x="40" y="668" width="14" height="10" rx="2" fill="rgba(27,79,156,0.08)" stroke="#1b4f9c" stroke-width="1.2"/>
+        <text x="60" y="676" fill="#3d4f72" font-size="8.5" font-family="'Geist', system-ui, sans-serif">Focal Orchestrator / Plugin</text>
+
+        <rect x="236" y="668" width="14" height="10" rx="2" fill="#ffffff" stroke="#1a2744" stroke-width="1"/>
+        <text x="256" y="676" fill="#3d4f72" font-size="8.5" font-family="'Geist', system-ui, sans-serif">pstack Delegate</text>
+
+        <rect x="384" y="668" width="14" height="10" rx="2" fill="rgba(61,79,114,0.10)" stroke="#4a6285" stroke-width="1"/>
+        <text x="404" y="676" fill="#3d4f72" font-size="8.5" font-family="'Geist', system-ui, sans-serif">Slash Command Input</text>
+
+        <rect x="556" y="668" width="14" height="10" rx="2" fill="rgba(26,39,68,0.05)" stroke="#3d4f72" stroke-width="1"/>
+        <text x="576" y="676" fill="#3d4f72" font-size="8.5" font-family="'Geist', system-ui, sans-serif">Fallback Runtime</text>
+
+        <line x1="704" y1="673" x2="732" y2="673" stroke="#1b4f9c" stroke-width="1.4" marker-end="url(#arrow-accent)"/>
+        <text x="740" y="676" fill="#3d4f72" font-size="8.5" font-family="'Geist', system-ui, sans-serif">Model Inject / Primary</text>
+
+        <line x1="896" y1="673" x2="924" y2="673" stroke="#3d4f72" stroke-width="1.2" marker-end="url(#arrow)"/>
+        <text x="932" y="676" fill="#3d4f72" font-size="8.5" font-family="'Geist', system-ui, sans-serif">Subagent Spawn</text>
+
+        <line x1="1056" y1="673" x2="1084" y2="673" stroke="#3d4f72" stroke-width="1" stroke-dasharray="4,3" marker-end="url(#arrow)"/>
+        <text x="1092" y="676" fill="#3d4f72" font-size="8.5" font-family="'Geist', system-ui, sans-serif">Inherit / Fallback</text>
+      </svg>
+    </div>
+
+    <div class="cards">
+      <div class="card">
+        <p class="card-eyebrow">DYNAMIC MODEL INJECTION</p>
+        <div class="card-header">
+          <span class="card-dot accent"></span>
+          <h3>Cơ chế gán Model của plugins/pstack.ts</h3>
+        </div>
+        <ul>
+          <li><strong>Đọc sheet ưu tiên:</strong> Kiểm tra <code>.opencode/pstack-models.md</code> ở thư mục dự án trước, sau đó fallback về <code>~/.config/opencode/pstack-models.md</code>.</li>
+          <li><strong>Late registration &amp; hot-reload:</strong> Chờ sentinel <code>poteto-agent</code> sẵn sàng rồi mới đăng ký <code>ctx.agent.transform()</code>, tự refresh khi file sheet đổi <code>mtime</code>.</li>
+          <li><strong>4 slot panel dùng chung:</strong> Lấy danh sách model đầu tiên theo thứ tự <code>arena runners</code> → <code>architect runners</code> → <code>interrogate reviewers</code> → <code>arena cross-judge pool</code> (hiện gán slot 1 = <code>openai/gpt-6.2-sol</code>, slot 2 = <code>opencode-go/deepseek-v4.1-flash</code>; slot 3–4 để trống = inherit).</li>
+        </ul>
+      </div>
+
+      <div class="card">
+        <p class="card-eyebrow">12 ROLE DELEGATES + 3 AUDITORS</p>
+        <div class="card-header">
+          <span class="card-dot ink"></span>
+          <h3>Danh sách đầy đủ các Delegate kế thừa Model</h3>
+        </div>
+        <ul>
+          <li><strong>Code &amp; tối ưu (4):</strong> <code>pstack-feature</code>, <code>pstack-bug-fix</code>, <code>pstack-perf</code>, <code>pstack-hillclimb</code>.</li>
+          <li><strong>Phân tích &amp; suy luận (8):</strong> <code>pstack-judgment</code>, <code>pstack-strongest</code>, <code>pstack-how-explorer</code>, <code>pstack-how-explainer</code>, <code>pstack-why-investigator</code>, <code>pstack-why-synthesizer</code>, <code>pstack-reflect-tooling</code>, <code>pstack-reflect-judgment</code>.</li>
+          <li><strong>Audit chuyên biệt (3):</strong> <code>comment-sicko</code>, <code>thermo-nuclear-review-subagent</code>, <code>thermo-nuclear-code-quality-review-subagent</code> (đều read-only).</li>
+        </ul>
+      </div>
+
+      <div class="card">
+        <p class="card-eyebrow">SPAWN DISCIPLINE &amp; HOOKS</p>
+        <div class="card-header">
+          <span class="card-dot muted"></span>
+          <h3>Quy tắc Spawn &amp; Fallback</h3>
+        </div>
+        <ul>
+          <li><strong>Phẳng 1 cấp:</strong> Mọi delegate đều <code>deny</code> công cụ <code>subagent</code> và <code>question</code>; chỉ phiên cha nắm quyền điều phối và todo list.</li>
+          <li><strong>Session hook:</strong> Đang đặt <code>session hook: off</code> trong <code>pstack-models.md</code> nên <code>hooks/session-start.md</code> không tự bơm vào system prompt.</li>
+          <li><strong>Fallback đảo thứ tự:</strong> Khác với <code>@explore</code>/<code>@researcher</code>, cả <code>poteto-agent</code> và <code>pstack-swarm-worker</code> fallback sang <code>openai/gpt-6-luna</code> trước rồi mới tới <code>deepseek-v4.1-flash-free</code>.</li>
+        </ul>
+      </div>
+    </div>
+
+    <div class="footer">
+      <span>~/.config/opencode · plugins/pstack.ts + pstack-models.md + agents/pstack-*.md</span>
+      <span>Blueprint Preset · Diagram 2 / 2</span>
+    </div>
+
+  </div>
+</body>
+</html>

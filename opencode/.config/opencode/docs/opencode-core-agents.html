@@ -1,0 +1,491 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>OpenCode Core Agents · Architecture</title>
+  <link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Geist:wght@400;500;600&family=Geist+Mono:wght@400;500;600&family=Noto+Serif:ital@0;1&family=Noto+Sans+KR:wght@400;500;600&family=Noto+Serif+KR:wght@400&family=Noto+Sans+TC:wght@400;500;600&family=Noto+Serif+TC:wght@400&display=swap" rel="stylesheet">
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    /* ── Blueprint Preset Tokens ────────────────────────────────── */
+    :root {
+      --color-paper:       #f4f7fb;
+      --color-paper-2:     #e8eef5;
+      --color-ink:         #1a2744;
+      --color-muted:       #3d4f72;
+      --color-soft:        #4a6285;
+      --color-rule:        rgba(26,39,68,0.12);
+      --color-rule-solid:  #b7c3d4;
+      --color-accent:      #1b4f9c;
+      --color-accent-tint: rgba(27,79,156,0.08);
+      --color-link:        #1b4f9c;
+      --font-sans:         'Geist', system-ui, sans-serif;
+      --font-mono:         'Geist Mono', ui-monospace, Menlo, monospace;
+    }
+
+    body {
+      font-family: var(--font-sans);
+      background: var(--color-paper);
+      color: var(--color-ink);
+      min-height: 100vh;
+      padding: 3rem 2rem;
+    }
+
+    .container { max-width: 1280px; margin: 0 auto; }
+
+    /* ── Header ─────────────────────────────────────────────────── */
+    .header { margin-bottom: 2rem; }
+
+    .header-eyebrow {
+      font-family: var(--font-mono);
+      font-size: 0.66rem;
+      font-weight: 500;
+      letter-spacing: 0.18em;
+      text-transform: uppercase;
+      color: var(--color-muted);
+      margin-bottom: 0.625rem;
+    }
+
+    h1 {
+      font-family: var(--font-sans);
+      font-size: clamp(1.6rem, 2.6vw + 0.75rem, 2.25rem);
+      font-weight: 400;
+      letter-spacing: -0.02em;
+      line-height: 1.15;
+      color: var(--color-ink);
+      margin-bottom: 0.5rem;
+    }
+
+    .subtitle {
+      font-family: var(--font-sans);
+      font-size: 0.95rem;
+      line-height: 1.55;
+      color: var(--color-muted);
+      max-width: 72ch;
+    }
+
+    /* ── Diagram Container (clean, borderless on paper) ─────────── */
+    .diagram-container {
+      width: 100%;
+      overflow-x: auto;
+      background: transparent;
+      border: none;
+      padding: 0;
+    }
+
+    svg { width: 100%; min-width: 1280px; display: block; }
+
+    @media print {
+      .diagram-container { overflow-x: visible; }
+      svg { min-width: 0; }
+    }
+
+    /* ── Summary Cards (varied column widths, no box-shadow) ────── */
+    .cards {
+      display: grid;
+      grid-template-columns: 1.15fr 1fr 0.9fr;
+      gap: 1rem;
+      margin-top: 1.75rem;
+    }
+
+    @media (max-width: 900px) {
+      .cards { grid-template-columns: 1fr; }
+    }
+
+    .card {
+      background: #ffffff;
+      border-radius: 6px;
+      border: 1px solid var(--color-rule);
+      padding: 1.25rem;
+    }
+
+    .card-eyebrow {
+      font-family: var(--font-mono);
+      font-size: 0.64rem;
+      font-weight: 500;
+      letter-spacing: 0.16em;
+      text-transform: uppercase;
+      color: var(--color-soft);
+      margin-bottom: 0.45rem;
+    }
+
+    .card-header {
+      display: flex;
+      align-items: center;
+      gap: 0.55rem;
+      margin-bottom: 0.8rem;
+      padding-bottom: 0.75rem;
+      border-bottom: 1px solid rgba(26,39,68,0.08);
+    }
+
+    .card-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      flex-shrink: 0;
+    }
+    .card-dot.accent { background: var(--color-accent); }
+    .card-dot.ink    { background: var(--color-ink); }
+    .card-dot.muted  { background: var(--color-muted); }
+
+    .card h3 {
+      font-family: var(--font-sans);
+      font-size: 0.875rem;
+      font-weight: 600;
+      color: var(--color-ink);
+      letter-spacing: -0.005em;
+    }
+
+    .card ul {
+      list-style: none;
+      color: var(--color-muted);
+      font-size: 0.8125rem;
+      line-height: 1.55;
+    }
+
+    .card li {
+      margin-bottom: 0.35rem;
+      padding-left: 0.875rem;
+      position: relative;
+    }
+
+    .card li::before {
+      content: '—';
+      position: absolute;
+      left: 0;
+      color: rgba(26,39,68,0.28);
+      font-size: 0.75rem;
+    }
+
+    .card code {
+      font-family: var(--font-mono);
+      font-size: 0.76rem;
+      color: var(--color-ink);
+    }
+
+    /* ── Footer ─────────────────────────────────────────────────── */
+    .footer {
+      margin-top: 2rem;
+      padding-top: 1.25rem;
+      border-top: 1px solid rgba(26,39,68,0.10);
+      font-family: var(--font-mono);
+      font-size: 0.72rem;
+      letter-spacing: 0.06em;
+      color: var(--color-soft);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 0.5rem;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+
+    <div class="header">
+      <p class="header-eyebrow">Architecture · OpenCode Config (1 / 2)</p>
+      <h1>Kiến trúc Core Agent &amp; Model Routing</h1>
+      <p class="subtitle">Luồng ủy quyền từ phiên chính (<code>build</code>, <code>plan</code>) đến các subagent chuyên biệt, cơ chế nâng cấp model theo lệnh và tầng tự động fallback khi lỗi runtime.</p>
+    </div>
+
+    <div class="diagram-container">
+      <svg viewBox="0 0 1280 720" xmlns="http://www.w3.org/2000/svg" role="img" aria-labelledby="opencode-core-agents-title opencode-core-agents-desc">
+        <title id="opencode-core-agents-title">OpenCode Core Agent Architecture and Model Routing</title>
+        <desc id="opencode-core-agents-desc">Architecture diagram showing OpenCode primary sessions build and plan delegating to specialized coding, documentation, review, and discovery subagents, with automated system agents and runtime model fallback.</desc>
+        <defs>
+          <marker id="arrow" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto">
+            <polygon points="0 0, 8 3, 0 6" fill="#3d4f72"/>
+          </marker>
+          <marker id="arrow-accent" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto">
+            <polygon points="0 0, 8 3, 0 6" fill="#1b4f9c"/>
+          </marker>
+          <marker id="arrow-link" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto">
+            <polygon points="0 0, 8 3, 0 6" fill="#1b4f9c"/>
+          </marker>
+        </defs>
+
+        <!-- Clean blueprint paper background -->
+        <rect width="100%" height="100%" fill="#f4f7fb"/>
+
+        <!-- ===============================================================
+             ZONES (drawn first, behind arrows and nodes)
+             =============================================================== -->
+
+        <!-- Zone 1: Primary Sessions -->
+        <rect x="40" y="128" width="264" height="472" rx="8"
+              fill="rgba(26,39,68,0.02)" stroke="rgba(26,39,68,0.10)" stroke-width="0.8"/>
+        <rect x="116" y="132" width="112" height="12" rx="2" fill="#f4f7fb"/>
+        <text x="172" y="141" fill="#4a6285" font-size="7" font-family="'Geist Mono', ui-monospace, monospace"
+              text-anchor="middle" letter-spacing="0.14em">PRIMARY SESSIONS</text>
+
+        <!-- Zone 2: Core Subagents -->
+        <rect x="456" y="72" width="344" height="528" rx="8"
+              fill="rgba(26,39,68,0.02)" stroke="rgba(26,39,68,0.10)" stroke-width="0.8"/>
+        <rect x="572" y="76" width="112" height="12" rx="2" fill="#f4f7fb"/>
+        <text x="628" y="85" fill="#4a6285" font-size="7" font-family="'Geist Mono', ui-monospace, monospace"
+              text-anchor="middle" letter-spacing="0.14em">CORE SUBAGENTS</text>
+
+        <!-- Zone 3: Runtime & System -->
+        <rect x="896" y="112" width="344" height="488" rx="8"
+              fill="rgba(26,39,68,0.02)" stroke="rgba(26,39,68,0.10)" stroke-width="0.8"/>
+        <rect x="1008" y="116" width="120" height="12" rx="2" fill="#f4f7fb"/>
+        <text x="1068" y="125" fill="#4a6285" font-size="7" font-family="'Geist Mono', ui-monospace, monospace"
+              text-anchor="middle" letter-spacing="0.14em">RUNTIME &amp; SYSTEM</text>
+
+        <!-- ===============================================================
+             ARROWS (drawn before boxes; zero crossings, orthogonal r=8)
+             =============================================================== -->
+
+        <!-- 1. build (292,180) -> @implementer (468,144) [accent primary delegation] -->
+        <path d="M 292,180 H 348 Q 356,180 356,172 V 152 Q 356,144 364,144 H 468"
+              fill="none" stroke="#1b4f9c" stroke-width="1.4" marker-end="url(#arrow-accent)"/>
+
+        <!-- 2. build (292,200) -> @batch-editor (468,244) -->
+        <path d="M 292,200 H 368 Q 376,200 376,208 V 236 Q 376,244 384,244 H 468"
+              fill="none" stroke="#3d4f72" stroke-width="1.2" marker-end="url(#arrow)"/>
+
+        <!-- 3. build (292,220) -> @writer / @writer-public (468,344) -->
+        <path d="M 292,220 H 348 Q 356,220 356,228 V 336 Q 356,344 364,344 H 468"
+              fill="none" stroke="#3d4f72" stroke-width="1.2" marker-end="url(#arrow)"/>
+
+        <!-- 4. build (292,240) -> @reviewer (468,444) -->
+        <path d="M 292,240 H 328 Q 336,240 336,248 V 436 Q 336,444 344,444 H 468"
+              fill="none" stroke="#3d4f72" stroke-width="1.2" marker-end="url(#arrow)"/>
+
+        <!-- 5. build (292,260) -> @explore / @researcher (468,528) -->
+        <path d="M 292,260 H 308 Q 316,260 316,268 V 520 Q 316,528 324,528 H 468"
+              fill="none" stroke="#3d4f72" stroke-width="1.2" marker-end="url(#arrow)"/>
+
+        <!-- 6. plan (292,556) -> @explore / @researcher (468,556) [accent discovery] -->
+        <line x1="292" y1="556" x2="468" y2="556"
+              stroke="#1b4f9c" stroke-width="1.4" marker-end="url(#arrow-accent)"/>
+
+        <!-- 7. build (172,160) -> System Agents (1068,144) [auto lifecycle, top channel y=48] -->
+        <path d="M 172,160 V 56 Q 172,48 180,48 H 1060 Q 1068,48 1068,56 V 144"
+              fill="none" stroke="#3d4f72" stroke-width="1" stroke-dasharray="4,3" marker-end="url(#arrow)"/>
+
+        <!-- 8. @explore / @researcher (788,544) -> Runtime Fallback (908,544) [dashed fallback] -->
+        <line x1="788" y1="544" x2="908" y2="544"
+              stroke="#1b4f9c" stroke-width="1" stroke-dasharray="4,3" marker-end="url(#arrow-link)"/>
+
+        <!-- 9. System Agents (1068,240) -> Runtime Fallback (1068,496) [dashed compaction fallback] -->
+        <line x1="1068" y1="240" x2="1068" y2="496"
+              stroke="#1b4f9c" stroke-width="1" stroke-dasharray="4,3" marker-end="url(#arrow-link)"/>
+
+        <!-- ===============================================================
+             ARROW LABELS (opaque paper mask, 8px gap from stroke)
+             =============================================================== -->
+
+        <!-- 1. CODE EDIT (above y=144) -->
+        <rect x="380" y="124" width="64" height="12" rx="2" fill="#f4f7fb"/>
+        <text x="412" y="133" fill="#1b4f9c" font-size="8" font-family="'Geist Mono', ui-monospace, monospace"
+              text-anchor="middle" letter-spacing="0.06em">CODE EDIT</text>
+
+        <!-- 2. BATCH EDIT (above y=244) -->
+        <rect x="384" y="224" width="68" height="12" rx="2" fill="#f4f7fb"/>
+        <text x="418" y="233" fill="#4a6285" font-size="8" font-family="'Geist Mono', ui-monospace, monospace"
+              text-anchor="middle" letter-spacing="0.06em">BATCH EDIT</text>
+
+        <!-- 3. DOCS (above y=344) -->
+        <rect x="392" y="324" width="44" height="12" rx="2" fill="#f4f7fb"/>
+        <text x="414" y="333" fill="#4a6285" font-size="8" font-family="'Geist Mono', ui-monospace, monospace"
+              text-anchor="middle" letter-spacing="0.06em">DOCS</text>
+
+        <!-- 4. REVIEW (above y=444) -->
+        <rect x="388" y="424" width="52" height="12" rx="2" fill="#f4f7fb"/>
+        <text x="414" y="433" fill="#4a6285" font-size="8" font-family="'Geist Mono', ui-monospace, monospace"
+              text-anchor="middle" letter-spacing="0.06em">REVIEW</text>
+
+        <!-- 5. SEARCH (above y=528) -->
+        <rect x="388" y="508" width="52" height="12" rx="2" fill="#f4f7fb"/>
+        <text x="414" y="517" fill="#4a6285" font-size="8" font-family="'Geist Mono', ui-monospace, monospace"
+              text-anchor="middle" letter-spacing="0.06em">SEARCH</text>
+
+        <!-- 6. DISCOVER (below y=556) -->
+        <rect x="348" y="564" width="64" height="12" rx="2" fill="#f4f7fb"/>
+        <text x="380" y="573" fill="#1b4f9c" font-size="8" font-family="'Geist Mono', ui-monospace, monospace"
+              text-anchor="middle" letter-spacing="0.06em">DISCOVER</text>
+
+        <!-- 7. AUTO COMPACT (below y=48, inside open gap x=808..888) -->
+        <rect x="808" y="56" width="80" height="12" rx="2" fill="#f4f7fb"/>
+        <text x="848" y="65" fill="#4a6285" font-size="8" font-family="'Geist Mono', ui-monospace, monospace"
+              text-anchor="middle" letter-spacing="0.06em">AUTO COMPACT</text>
+
+        <!-- 8. ON ERROR (above y=544) -->
+        <rect x="816" y="524" width="64" height="12" rx="2" fill="#f4f7fb"/>
+        <text x="848" y="533" fill="#1b4f9c" font-size="8" font-family="'Geist Mono', ui-monospace, monospace"
+              text-anchor="middle" letter-spacing="0.06em">ON ERROR</text>
+
+        <!-- 9. FALLBACK (beside vertical x=1068, 8px right) -->
+        <rect x="1076" y="360" width="64" height="12" rx="2" fill="#f4f7fb"/>
+        <text x="1108" y="369" fill="#1b4f9c" font-size="8" font-family="'Geist Mono', ui-monospace, monospace"
+              text-anchor="middle" letter-spacing="0.06em">FALLBACK</text>
+
+        <!-- ===============================================================
+             NODES (9 total, opaque paper mask first, then styled box)
+             =============================================================== -->
+
+        <!-- Node 1: build (Focal #1) -->
+        <rect x="52" y="160" width="240" height="120" rx="6" fill="#f4f7fb"/>
+        <rect x="52" y="160" width="240" height="120" rx="6" fill="rgba(27,79,156,0.08)" stroke="#1b4f9c" stroke-width="1.2"/>
+        <rect x="60" y="168" width="44" height="12" rx="2" fill="transparent" stroke="rgba(27,79,156,0.45)" stroke-width="0.8"/>
+        <text x="82" y="177" fill="#1b4f9c" font-size="7" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.08em">DEFAULT</text>
+        <text x="284" y="272" fill="rgba(27,79,156,0.08)" font-size="32" font-weight="600" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="end">01</text>
+        <text x="172" y="212" fill="#1a2744" font-size="12" font-weight="600" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">build</text>
+        <text x="172" y="232" fill="#1b4f9c" font-size="9" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">openai/gpt-6.2-sol#medium</text>
+        <text x="172" y="248" fill="#3d4f72" font-size="9" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">AGENTS.md orchestrator</text>
+
+        <!-- Node 2: plan (Focal #2) -->
+        <rect x="52" y="488" width="240" height="96" rx="6" fill="#f4f7fb"/>
+        <rect x="52" y="488" width="240" height="96" rx="6" fill="rgba(27,79,156,0.08)" stroke="#1b4f9c" stroke-width="1.2"/>
+        <rect x="60" y="496" width="32" height="12" rx="2" fill="transparent" stroke="rgba(27,79,156,0.45)" stroke-width="0.8"/>
+        <text x="76" y="505" fill="#1b4f9c" font-size="7" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.08em">PLAN</text>
+        <text x="284" y="576" fill="rgba(27,79,156,0.08)" font-size="32" font-weight="600" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="end">02</text>
+        <text x="172" y="528" fill="#1a2744" font-size="12" font-weight="600" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">plan · /deep-plan</text>
+        <text x="172" y="548" fill="#1b4f9c" font-size="9" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">openai/gpt-6.2-sol#high</text>
+        <text x="172" y="564" fill="#3d4f72" font-size="9" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">/deep-plan: gpt-6.3-astra#high</text>
+
+        <!-- Node 3: @implementer -->
+        <rect x="468" y="104" width="320" height="80" rx="6" fill="#f4f7fb"/>
+        <rect x="468" y="104" width="320" height="80" rx="6" fill="#ffffff" stroke="#1a2744" stroke-width="1"/>
+        <rect x="476" y="112" width="32" height="12" rx="2" fill="transparent" stroke="rgba(26,39,68,0.35)" stroke-width="0.8"/>
+        <text x="492" y="121" fill="#1a2744" font-size="7" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.08em">CODE</text>
+        <text x="628" y="136" fill="#1a2744" font-size="12" font-weight="600" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">@implementer</text>
+        <text x="628" y="154" fill="#1b4f9c" font-size="9" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">openai/gpt-6-luna#xhigh</text>
+        <text x="628" y="170" fill="#3d4f72" font-size="9" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">subagent · scoped edits w/ judgment</text>
+
+        <!-- Node 4: @batch-editor -->
+        <rect x="468" y="204" width="320" height="80" rx="6" fill="#f4f7fb"/>
+        <rect x="468" y="204" width="320" height="80" rx="6" fill="#ffffff" stroke="#1a2744" stroke-width="1"/>
+        <rect x="476" y="212" width="36" height="12" rx="2" fill="transparent" stroke="rgba(26,39,68,0.35)" stroke-width="0.8"/>
+        <text x="494" y="221" fill="#1a2744" font-size="7" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.08em">BATCH</text>
+        <text x="628" y="236" fill="#1a2744" font-size="12" font-weight="600" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">@batch-editor</text>
+        <text x="628" y="254" fill="#1b4f9c" font-size="9" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">opencode-go/deepseek-v4.1-flash#max</text>
+        <text x="628" y="270" fill="#3d4f72" font-size="9" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">subagent · rule-based edits &amp; checks</text>
+
+        <!-- Node 5: @writer / @writer-public -->
+        <rect x="468" y="304" width="320" height="80" rx="6" fill="#f4f7fb"/>
+        <rect x="468" y="304" width="320" height="80" rx="6" fill="#ffffff" stroke="#1a2744" stroke-width="1"/>
+        <rect x="476" y="312" width="32" height="12" rx="2" fill="transparent" stroke="rgba(26,39,68,0.35)" stroke-width="0.8"/>
+        <text x="492" y="321" fill="#1a2744" font-size="7" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.08em">DOCS</text>
+        <text x="628" y="336" fill="#1a2744" font-size="12" font-weight="600" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">@writer · @writer-public</text>
+        <text x="628" y="354" fill="#1b4f9c" font-size="9" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">openai/gpt-6.1-terra#medium</text>
+        <text x="628" y="370" fill="#3d4f72" font-size="9" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">/doc · /doc-public: muse-ember-1.1 (no tools)</text>
+
+        <!-- Node 6: @reviewer -->
+        <rect x="468" y="404" width="320" height="80" rx="6" fill="#f4f7fb"/>
+        <rect x="468" y="404" width="320" height="80" rx="6" fill="#ffffff" stroke="#1a2744" stroke-width="1"/>
+        <rect x="476" y="412" width="36" height="12" rx="2" fill="transparent" stroke="rgba(26,39,68,0.35)" stroke-width="0.8"/>
+        <text x="494" y="421" fill="#1a2744" font-size="7" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.08em">AUDIT</text>
+        <text x="628" y="436" fill="#1a2744" font-size="12" font-weight="600" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">@reviewer · /deep-review</text>
+        <text x="628" y="454" fill="#1b4f9c" font-size="9" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">openai/gpt-6.2-sol#high</text>
+        <text x="628" y="470" fill="#3d4f72" font-size="9" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">read-only · /deep-review: gpt-6.3-astra#high</text>
+
+        <!-- Node 7: @explore · @researcher · general -->
+        <rect x="468" y="504" width="320" height="80" rx="6" fill="#f4f7fb"/>
+        <rect x="468" y="504" width="320" height="80" rx="6" fill="#ffffff" stroke="#1a2744" stroke-width="1"/>
+        <rect x="476" y="512" width="40" height="12" rx="2" fill="transparent" stroke="rgba(26,39,68,0.35)" stroke-width="0.8"/>
+        <text x="496" y="521" fill="#1a2744" font-size="7" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.08em">SEARCH</text>
+        <text x="628" y="536" fill="#1a2744" font-size="12" font-weight="600" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">@explore · @researcher · general</text>
+        <text x="628" y="554" fill="#1b4f9c" font-size="9" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">opencode-go/deepseek-v4.1-flash</text>
+        <text x="628" y="570" fill="#3d4f72" font-size="9" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">no secrets · /research: exa + context7</text>
+
+        <!-- Node 8: System Agents -->
+        <rect x="908" y="144" width="320" height="96" rx="6" fill="#f4f7fb"/>
+        <rect x="908" y="144" width="320" height="96" rx="6" fill="rgba(26,39,68,0.03)" stroke="rgba(26,39,68,0.30)" stroke-width="1"/>
+        <rect x="916" y="152" width="40" height="12" rx="2" fill="transparent" stroke="rgba(26,39,68,0.28)" stroke-width="0.8"/>
+        <text x="936" y="161" fill="#4a6285" font-size="7" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.08em">SYSTEM</text>
+        <text x="1068" y="184" fill="#1a2744" font-size="12" font-weight="600" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">System Agents (Hidden)</text>
+        <text x="1068" y="204" fill="#1b4f9c" font-size="9" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">compaction: opencode-go/gpt-6-luna</text>
+        <text x="1068" y="220" fill="#3d4f72" font-size="9" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">title · summary: deepseek-v4.1-flash-free</text>
+
+        <!-- Node 9: Runtime Fallback Plugin -->
+        <rect x="908" y="496" width="320" height="96" rx="6" fill="#f4f7fb"/>
+        <rect x="908" y="496" width="320" height="96" rx="6" fill="rgba(26,39,68,0.05)" stroke="#3d4f72" stroke-width="1"/>
+        <rect x="916" y="504" width="40" height="12" rx="2" fill="transparent" stroke="rgba(61,79,114,0.45)" stroke-width="0.8"/>
+        <text x="936" y="513" fill="#3d4f72" font-size="7" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.08em">PLUGIN</text>
+        <text x="1068" y="536" fill="#1a2744" font-size="12" font-weight="600" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">opencode-runtime-fallback</text>
+        <text x="1068" y="556" fill="#1b4f9c" font-size="9" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">1st: opencode/deepseek-v4.1-flash-free</text>
+        <text x="1068" y="572" fill="#3d4f72" font-size="9" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">2nd: openai/gpt-6-luna (general reverses)</text>
+
+        <!-- ===============================================================
+             LEGEND STRIP (bottom, strictly matching used primitives)
+             =============================================================== -->
+        <line x1="40" y1="632" x2="1240" y2="632" stroke="rgba(26,39,68,0.12)" stroke-width="0.8"/>
+        <text x="40" y="648" fill="#3d4f72" font-size="8" font-family="'Geist Mono', ui-monospace, monospace" letter-spacing="0.16em">LEGEND</text>
+
+        <rect x="40" y="668" width="14" height="10" rx="2" fill="rgba(27,79,156,0.08)" stroke="#1b4f9c" stroke-width="1.2"/>
+        <text x="60" y="676" fill="#3d4f72" font-size="8.5" font-family="'Geist', system-ui, sans-serif">Primary Orchestrator</text>
+
+        <rect x="216" y="668" width="14" height="10" rx="2" fill="#ffffff" stroke="#1a2744" stroke-width="1"/>
+        <text x="236" y="676" fill="#3d4f72" font-size="8.5" font-family="'Geist', system-ui, sans-serif">Specialist Subagent</text>
+
+        <rect x="388" y="668" width="14" height="10" rx="2" fill="rgba(26,39,68,0.03)" stroke="rgba(26,39,68,0.30)" stroke-width="1"/>
+        <text x="408" y="676" fill="#3d4f72" font-size="8.5" font-family="'Geist', system-ui, sans-serif">Hidden System Agent</text>
+
+        <rect x="568" y="668" width="14" height="10" rx="2" fill="rgba(26,39,68,0.05)" stroke="#3d4f72" stroke-width="1"/>
+        <text x="588" y="676" fill="#3d4f72" font-size="8.5" font-family="'Geist', system-ui, sans-serif">Runtime Plugin</text>
+
+        <line x1="712" y1="673" x2="740" y2="673" stroke="#1b4f9c" stroke-width="1.4" marker-end="url(#arrow-accent)"/>
+        <text x="748" y="676" fill="#3d4f72" font-size="8.5" font-family="'Geist', system-ui, sans-serif">Primary Flow</text>
+
+        <line x1="856" y1="673" x2="884" y2="673" stroke="#3d4f72" stroke-width="1.2" marker-end="url(#arrow)"/>
+        <text x="892" y="676" fill="#3d4f72" font-size="8.5" font-family="'Geist', system-ui, sans-serif">Delegation</text>
+
+        <line x1="988" y1="673" x2="1016" y2="673" stroke="#1b4f9c" stroke-width="1" stroke-dasharray="4,3" marker-end="url(#arrow-link)"/>
+        <text x="1024" y="676" fill="#3d4f72" font-size="8.5" font-family="'Geist', system-ui, sans-serif">Fallback / Lifecycle</text>
+      </svg>
+    </div>
+
+    <div class="cards">
+      <div class="card">
+        <p class="card-eyebrow">MODEL TIERS &amp; ESCALATION</p>
+        <div class="card-header">
+          <span class="card-dot accent"></span>
+          <h3>Phân tầng Model &amp; Lệnh nâng cấp</h3>
+        </div>
+        <ul>
+          <li><strong>Tier cao nhất (On-demand):</strong> <code>openai/gpt-6.3-astra#high</code> chỉ kích hoạt khi gọi <code>/deep-plan</code> hoặc <code>/deep-review</code> để tiết kiệm quota Plus.</li>
+          <li><strong>Tier điều phối &amp; review:</strong> <code>gpt-6.2-sol#medium</code> cho <code>build</code>; <code>#high</code> cho <code>plan</code> và <code>@reviewer</code>.</li>
+          <li><strong>Tier code &amp; viết tài liệu:</strong> <code>gpt-6-luna#xhigh</code> cho <code>@implementer</code>; <code>gpt-6.1-terra#medium</code> cho <code>@writer</code>; <code>muse-ember-1.1</code> cho <code>/doc-public</code>.</li>
+          <li><strong>Tier tốc độ / chi phí thấp:</strong> <code>opencode-go/deepseek-v4.1-flash</code> cho <code>@explore</code>, <code>@researcher</code>, <code>general</code> và <code>#max</code> cho <code>@batch-editor</code>.</li>
+        </ul>
+      </div>
+
+      <div class="card">
+        <p class="card-eyebrow">PERMISSIONS &amp; BOUNDARIES</p>
+        <div class="card-header">
+          <span class="card-dot ink"></span>
+          <h3>Ranh giới quyền &amp; Bảo mật</h3>
+        </div>
+        <ul>
+          <li><strong>Chặn rò rỉ bí mật:</strong> <code>*.env</code> yêu cầu xác nhận (<code>ask</code>); <code>AGENTS.md</code> cấm gửi secrets/mã nguồn tuyệt mật sang <code>@explore</code> và <code>@researcher</code>.</li>
+          <li><strong>Phân lập tool:</strong> <code>exa_*</code> bị <code>deny</code> toàn cục và chỉ mở cho <code>@researcher</code>; <code>@writer-public</code> bị <code>deny</code> toàn bộ tool (chỉ xử lý text công khai dán vào).</li>
+          <li><strong>Read-only &amp; 1-level:</strong> <code>@reviewer</code> chỉ được chạy lệnh <code>git</code> đọc &amp; <code>codegraph</code>; mọi custom subagent đều <code>deny</code> quyền gọi <code>subagent</code> lồng nhau.</li>
+        </ul>
+      </div>
+
+      <div class="card">
+        <p class="card-eyebrow">RUNTIME &amp; COMPACTION</p>
+        <div class="card-header">
+          <span class="card-dot muted"></span>
+          <h3>Tự động Nén ngữ cảnh &amp; Fallback</h3>
+        </div>
+        <ul>
+          <li><strong>Auto-compaction:</strong> Tự động chạy qua agent <code>compaction</code> (<code>opencode-go/gpt-6-luna</code>), giữ lại <code>15,000</code> token ngữ cảnh gần nhất.</li>
+          <li><strong>Fallback tự động:</strong> Plugin <code>opencode-runtime-fallback@0.3.1</code> bắt lỗi (kể cả <code>API key has expired</code>) để chuyển sang <code>deepseek-v4.1-flash-free</code> và <code>gpt-6-luna</code>.</li>
+          <li><strong>Hệ con mở rộng:</strong> Các luồng <code>/poteto-mode</code>, <code>/swarm</code>, <code>/interrogate</code> được mô tả chi tiết trong <code>opencode-pstack-agents.html</code>.</li>
+        </ul>
+      </div>
+    </div>
+
+    <div class="footer">
+      <span>~/.config/opencode · opencode.jsonc + AGENTS.md + agents/*.md + commands/*.md</span>
+      <span>Blueprint Preset · Diagram 1 / 2</span>
+    </div>
+
+  </div>
+</body>
+</html>

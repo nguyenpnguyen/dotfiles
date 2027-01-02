@@ -2,7 +2,7 @@
 description: Deep web, documentation, and literature researcher (read-only)
 mode: all
 # Paid DeepSeek: deepseek/deepseek-flash | Phase 3 (Gemini AI Pro): google/gemini-4-carbon#high
-model: opencode-go/deepseek-v4.1-flash
+model: opencode-go/deepseek-v4.1-flash#max
 permissions:
   - action: edit
     resource: "*"
