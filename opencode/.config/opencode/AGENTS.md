@@ -1,8 +1,10 @@
 # Global OpenCode Instructions
 
 ## Delegation & Quota Discipline
-- In `build`, apply small, well-scoped edits directly instead of delegating unnecessarily.
 - For an explicit pstack workflow, follow its delegation rules. Use the defaults below for other work; don't dispatch a second agent for the same scope.
+- In `build`, handle tiny edits directly. For substantive code and file edits, investigate until you can state the scope, constraints, and how to verify the result, then delegate the edits by default.
+- Use `@implementer` when the goal is clear but the implementation still requires judgment. Use `@batch-editor` when the edit follows a known rule and has a clear check.
+- Give the delegate the relevant files, constraints, and checks. Review its diff and run the relevant checks before reporting completion. Ask the same delegate to address issues in its patch.
 - Use `@explore` for broad codebase search and mapping, and `@researcher` for web, paper, and library/API research. Both use metered OpenCode Go with free DeepSeek Flash as the first fallback.
 - Use `@reviewer` for a single non-trivial diff, bug, or architecture review (or `/deep-review` when critical).
 - Use `@writer` for substantial standalone documentation (READMEs, ADRs, specs, reports, structured notes).
